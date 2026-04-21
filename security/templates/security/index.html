@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <!-- Кодировка документа -->
+    <meta charset="UTF-8">
+    <!--Адаптация страницы под мобильные устройства -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Заголовок вкладки браузера -->
+    <title>Анализ безопасности — Форсированный браузинг</title>
+
+    <!--Библиотека Chart.js используется для отрисовки интерактивных графиков.-->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* Убираем отступы и рамки у всех элементов по умолчанию.*/
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* Базовый стиль страницы
+         * Шрифт — системный стек (Segoe UI на Windows, Arial как запасной). */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f6fa;
+            color: #2d3436;
+            min-height: 100vh; /* страница занимает минимум всю высоту экрана */
+        }
+
+        /* Стиль шапки страницы */
+        header {
+            background: #2c3e50;
+            color: #fff;
+            padding: 28px 40px 24px;
+            display: flex; /* элементы шапки выстраиваются в ряд */
+            align-items: center; /* элементы выравниваются по центру вертикально */
+            justify-content: space-between; /* элементы шапки растягиваются по краям */
+            flex-wrap: wrap; /* перенос элементов на узких экранах */
+            gap: 12px; /* отступ при переносе элементов */
+        }
+
+        header h1 { font-size: 1.3rem; font-weight: 700; }
+        /* Подзаголовок */
+        header p  { font-size: 0.85rem; color: #b2bec3; margin-top: 4px; }
+
+        /* Основной контейнер, ограничен шириной 1200px и центрирован.*/
+        main { max-width: 1200px; margin: 30px auto; padding: 0 20px 60px; }
+
+        /* Сетка карточек статистики, CSS Grid с 4 равными колонками. */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        /* Стиль карточки статистики */
+        .stat-box {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        /* показатель внутри карточки */
+        .stat-num  { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+        /* Подпись под числом */
+        .stat-lbl  { font-size: 0.8rem; color: #636e72; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* Цвета чисел в карточках */
+        .stat-total   .stat-num { color: #3498db; }
+        .stat-blocked .stat-num { color: #e74c3c; }
+        .stat-allowed .stat-num { color: #27ae60; }
+        .stat-rate    .stat-num { color: #f39c12; }
+
+        /* Сетка графиков, 2 колонки */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* Карточка графика */
+        .chart-box {
+            background: #fff;
+            border-radius: 10px;
+            padding: 22px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        /* Заголовок раздела внутри карточки графика */
+        .chart-box h3 {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #636e72;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 16px;
+        }
+
+        .chart-box canvas { display: block; }
+
+        /* Подпись раздела */
+        .section-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #636e72;
+            margin-bottom: 12px;
+        }
+
+        /* Обертка таблицы */
+        .table-wrap {
+            background: #fff;
+            border-radius: 10px;
+            border: 1px solid #eee;
+            overflow-x: auto;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        /* Стиль таблицы */
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+        /* Заголовки столбцов: светло-серый фон, верхний регистр, маленький шрифт */
+        thead th {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #636e72;
+            border-bottom: 1px solid #eee;
+        }
+
+        /* Разделитель строк таблицы; последняя строка без нижней рамки */
+        tbody tr { border-bottom: 1px solid #f1f2f6; }
+        tbody tr:last-child { border-bottom: none; }
+        /* Подсветка строки при наведении */
+        tbody tr:hover { background: #f8f9fa; }
+        tbody td { padding: 11px 16px; vertical-align: middle; }
+
+        /* Цветной ярлык-бейдж с закруглёнными краями. Используется для статуса запроса и HTTP-метода. */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .pill-blocked { background: #fde8e8; color: #c0392b; } /* красный — заблокировано */
+        .pill-allowed { background: #d4efdf; color: #1e8449; } /* зелёный — разрешено    */
+        .pill-get     { background: #ebf5fb; color: #2980b9; } /* синий  — метод GET     */
+        .pill-post    { background: #fef9e7; color: #d68910; } /* жёлтый — метод POST    */
+
+        /* Моноширинный шрифт для URL-путей */
+        .mono { font-family: 'Consolas', monospace; font-size: 0.82rem; color: #6c3483; }
+
+        /* Подвал страницы */
+        footer {
+            text-align: center;
+            padding: 18px;
+            font-size: 0.78rem;
+            color: #b2bec3;
+            border-top: 1px solid #eee;
+        }
+
+        /* Адаптивность для мобильных устройств*/
+        @media (max-width: 700px) {
+            .stats-row    { grid-template-columns: 1fr 1fr; }
+            .charts-grid  { grid-template-columns: 1fr; }
+            header        { padding: 20px; }
+            main          { padding: 0 12px 40px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Шапка страницы содержит заголовок и мета-информацию о проверяемом сайте. -->
+<header>
+    <div>
+        <h1>Анализ защиты от форсированного веб-браузинга</h1>
+        <!-- Мета-информация: сайт и время генерации отчёта -->
+        <p>Сайт: {{ target_url }} &nbsp;|&nbsp; {{ generated_at }}</p>
+    </div>
+</header>
+
+<!-- Основное содержимое страницы -->
+<main>
+
+    <div class="stats-row">
+        <!-- Карточка: всего запросов -->
+        <div class="stat-box stat-total">
+            <div class="stat-num">{{ stats.total }}</div>
+            <div class="stat-lbl">Всего запросов</div>
+        </div>
+        <!-- Карточка: заблокировано -->
+        <div class="stat-box stat-blocked">
+            <div class="stat-num">{{ stats.blocked }}</div>
+            <div class="stat-lbl">Заблокировано</div>
+        </div>
+        <!-- Карточка: разрешено -->
+        <div class="stat-box stat-allowed">
+            <div class="stat-num">{{ stats.allowed }}</div>
+            <div class="stat-lbl">Разрешено</div>
+        </div>
+        <!-- Карточка: доля блокировок в процентах -->
+        <div class="stat-box stat-rate">
+            <div class="stat-num">{{ stats.block_rate }}%</div>
+            <div class="stat-lbl">Доля блокировок</div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+
+        <!-- График 1: круговая диаграмма показывает соотношение заблокированных и разрешённых запросов. -->
+        <div class="chart-box">
+            <h3>Распределение запросов</h3>
+            <canvas id="pieChart" height="240"></canvas>
+        </div>
+
+        <!-- График 2: гистограмма показывает количество запросов по каждой категории угроз -->
+        <div class="chart-box">
+            <h3>Категории угроз</h3>
+            <canvas id="barChart" height="240"></canvas>
+        </div>
+
+        <!-- График 3:кольцевая диаграмма показывает распределение HTTP-кодов ответов. -->
+        <div class="chart-box">
+            <h3>HTTP-коды ответов</h3>
+            <canvas id="doughnutChart" height="240"></canvas>
+        </div>
+
+        <!-- График 4: горизонтальная столбчатая диаграмма показывает ТОП причин блокировок по числу вхождений. -->
+        <div class="chart-box">
+            <h3>Причины блокировок</h3>
+            <canvas id="hbarChart" height="240"></canvas>
+        </div>
+
+    </div>
+
+    <!-- Детальная таблица результатов -->
+    <div class="section-label">Детальные результаты проверки</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>         <!-- Порядковый номер строки -->
+                    <th>Время</th>     <!-- Время проверки (HH:MM:SS) -->
+                    <th>Метод</th>     <!-- HTTP-метод: GET или POST -->
+                    <th>Путь</th>      <!-- Проверяемый URL-путь -->
+                    <th>Код</th>       <!-- HTTP-код ответа: 200 / 403 / 404 -->
+                    <th>Статус</th>    <!-- Итог: Разрешено / Заблокировано -->
+                    <th>Причина</th>   <!-- Объяснение принятого решения -->
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Цикл по списку результатов проверки из контекста views.py -->
+                {% for r in results %}
+                <tr>
+                    <!-- Автоматический счётчик строк -->
+                    <td style="color:#b2bec3;">{{ forloop.counter }}</td>
+                    <!-- Метка времени проверки пути -->
+                    <td style="color:#b2bec3; font-size:0.8rem;">{{ r.timestamp }}</td>
+                    <!-- HTTP-метод с цветовым кодированием -->
+                    <td>
+                        <span class="pill {% if r.method == 'POST' %}pill-post{% else %}pill-get{% endif %}">
+                            {{ r.method }}
+                        </span>
+                    </td>
+                    <!-- URL-путь в моноширинном шрифте -->
+                    <td><span class="mono">{{ r.path }}</span></td>
+
+                    <!-- HTTP-код ответа с цветовым кодированием -->
+                    <td style="font-family:monospace; font-weight:600;">
+                        {% if r.status_code == 200 %}<span style="color:#27ae60;">200</span>
+                        {% elif r.status_code == 403 %}<span style="color:#e74c3c;">403</span>
+                        {% elif r.status_code == 404 %}<span style="color:#f39c12;">404</span>
+                        {% else %}<span style="color:#b2bec3;">—</span>{% endif %}
+                    </td>
+
+                    <!-- Итоговый статус строки -->
+                    <td>
+                        {% if r.allowed %}
+                            <span class="pill pill-allowed">✔ Разрешено</span>
+                        {% else %}
+                            <span class="pill pill-blocked">✖ Заблокировано</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Текстовое объяснение причины решения -->
+                    <td style="color:#636e72; font-size:0.82rem;">{{ r.reason }}</td>
+                </tr>
+                {% endfor %}
+                <!-- Конец цикла по списку результатов -->
+            </tbody>
+        </table>
+    </div>
+
+</main>
+
+<!-- Подвал страницы -->
+<footer>Лабораторная работа №4 &nbsp;·&nbsp; Django 5.0 &nbsp;·&nbsp; Replit</footer>
+
+<!--  Инициализация графиков -->
+<script>
+    
+    const pieData      = {{ pie_data|safe }};      /* данные круговой диаграммы    */
+    const barData      = {{ bar_data|safe }};      /* данные столбчатой диаграммы  */
+    const doughnutData = {{ doughnut_data|safe }}; /* данные кольцевой диаграммы   */
+    const hbarData     = {{ hbar_data|safe }};     /* данные горизонтальной диагр. */
+
+    /* Общий стиль всплывающих подсказок (tooltip) для всех графиков. */
+    const tip = {
+        backgroundColor: '#2d3436', /* фон подсказки              */
+        titleColor:      '#fff',    /* цвет заголовка подсказки   */
+        bodyColor:       '#b2bec3', /* цвет текста подсказки      */
+        padding:         10,        /* внутренний отступ           */
+        cornerRadius:    6,         /* скругление углов подсказки */
+    };
+
+    new Chart(document.getElementById('pieChart'), {
+        type: 'pie', /* круговая диаграмма */
+        data: {
+            labels: pieData.labels, 
+            datasets: [{
+                data:            pieData.data,   /* числовые значения секторов  */
+                backgroundColor: pieData.colors, /* цвета: красный и зелёный    */
+                borderWidth:     2,              /* толщина рамки между секторами */
+                hoverOffset:     8,              /* сдвиг сектора при наведении   */
+            }]
+        },
+        options: {
+            responsive: true, 
+            plugins: {
+                legend:  { position: 'bottom' }, /* легенда снизу */
+                tooltip: tip                     /* применяем общий стиль подсказок */
+            }
+        }
+    });
+
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar', /* вертикальная столбчатая диаграмма */
+        data: {
+            labels: barData.labels, /* категории угроз на оси X */
+            datasets: [{
+                data:            barData.data,   /* количество запросов в каждой категории */
+                backgroundColor: barData.colors, /* уникальный цвет для каждой категории   */
+                borderRadius:    5,              /* скругление верхушек столбцов            */
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend:  { display: false }, /* легенда не нужна — категории видны на оси */
+                tooltip: tip
+            },
+            scales: {
+                x: {
+                    grid: { display: false },    /* убираем вертикальные линии сетки */
+                    ticks: { font: { size: 11 } } /* уменьшаем шрифт меток оси X     */
+                },
+                y: {
+                    beginAtZero: true,  /* ось Y начинается с нуля            */
+                    ticks: { stepSize: 1 } /* шаг делений — 1 (целые числа)  */
+                }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut', /* кольцевая диаграмма */
+        data: {
+            labels: doughnutData.labels, /* ['HTTP 200', 'HTTP 403', 'HTTP 404'] */
+            datasets: [{
+                data:            doughnutData.data,   /* количество ответов каждого кода */
+                backgroundColor: doughnutData.colors, /* цвета секторов                  */
+                borderWidth:     2,                   /* рамка между секторами            */
+                hoverOffset:     8,                   /* сдвиг сектора при наведении      */
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '55%', /* процент «пустого» центра — делает из pie форму кольца */
+            plugins: {
+                legend:  { position: 'bottom' },
+                tooltip: tip
+            }
+        }
+    });
+
+    new Chart(document.getElementById('hbarChart'), {
+        type: 'bar', /* горизонтальная столбчатая диаграмма */
+        data: {
+            labels: hbarData.labels, /* текстовые причины блокировок на оси Y */
+            datasets: [{
+                data:            hbarData.data,   /* количество срабатываний каждой причины */
+                backgroundColor: hbarData.colors, /* разные цвета для каждой причины        */
+                borderRadius:    4,               /* скругление торцов столбцов              */
+            }]
+        },
+        options: {
+            indexAxis: 'y', /* КЛЮЧЕВОЙ ПАРАМЕТР: делает диаграмму горизонтальной */
+            responsive: true,
+            plugins: {
+                legend:  { display: false }, /* легенда не нужна */
+                tooltip: tip
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 } /* целые числа на числовой оси */
+                },
+                y: {
+                    grid: { display: false }, /* убираем горизонтальные линии сетки */
+                    ticks: { font: { size: 11 } }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
