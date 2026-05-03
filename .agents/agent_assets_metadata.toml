@@ -18,3 +18,9 @@ id = "xO_KsECePwAx5BEukQJHE"
 uri = "file://ЕСПД_v2.0_Обновлённый_комплект.docx"
 type = "word_document"
 title = "ЕСПД v2.0 — Обновлённый комплект документов"
+
+[[outputs]]
+id = "lOKp5oF52Ib-UuB-zgX9D"
+uri = "file://Алгоритм_выполнения_ЛР8.docx"
+type = "word_document"
+title = "Алгоритм действий при выполнении задания ЛР8"
