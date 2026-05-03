@@ -12,3 +12,9 @@ id = "yIZjirm878_ROAVo9N3Mc"
 uri = "file://Отчёт_ЛР8_Сопровождение_ПО.docx"
 type = "word_document"
 title = "Отчёт по ЛР8 — Сопровождение ПО"
+
+[[outputs]]
+id = "xO_KsECePwAx5BEukQJHE"
+uri = "file://ЕСПД_v2.0_Обновлённый_комплект.docx"
+type = "word_document"
+title = "ЕСПД v2.0 — Обновлённый комплект документов"
