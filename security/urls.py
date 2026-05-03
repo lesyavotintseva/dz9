@@ -8,6 +8,6 @@ from . import views
 app_name = 'security'
 
 urlpatterns = [
-    # Главная страница с результатами анализа и графиками
     path('', views.index, name='index'),
+    path('flowchart/', views.flowchart, name='flowchart'),
 ]

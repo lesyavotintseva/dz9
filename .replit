@@ -18,6 +18,10 @@ deploymentTarget = "gce"
 localPort = 3000
 externalPort = 3000
 
+[[ports]]
+localPort = 5000
+externalPort = 80
+
 [agent]
 expertMode = true
 
@@ -32,16 +36,19 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "bash -c 'fuser -k 3000/tcp 2>/dev/null; python manage.py runserver 0.0.0.0:3000'"
-waitForPort = 3000
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
 
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
 
+[workflows.workflow.metadata]
+outputType = "webview"
+
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python manage.py runserver 0.0.0.0:3000"
-waitForPort = 3000
-
-[workflows.workflow.metadata]
-outputType = "console"
+args = "bash -c 'fuser -k 5000/tcp 2>/dev/null; sleep 1; python manage.py runserver 0.0.0.0:5000'"
+waitForPort = 5000

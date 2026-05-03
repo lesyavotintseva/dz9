@@ -425,3 +425,7 @@ def index(request):
     }
 
     return render(request, "security/index.html", context)
+
+
+def flowchart(request):
+    return render(request, "security/flowchart.html", {})
