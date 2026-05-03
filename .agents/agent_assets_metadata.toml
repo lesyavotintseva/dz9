@@ -6,3 +6,9 @@ id = "tB4Pf2oi7hv5A8sbQscwV"
 uri = "file://Отчёт_ЛР7_Тестирование_ПО.docx"
 type = "word_document"
 title = "Отчёт по ЛР7 — Тестирование ПО"
+
+[[outputs]]
+id = "yIZjirm878_ROAVo9N3Mc"
+uri = "file://Отчёт_ЛР8_Сопровождение_ПО.docx"
+type = "word_document"
+title = "Отчёт по ЛР8 — Сопровождение ПО"
